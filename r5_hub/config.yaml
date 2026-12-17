@@ -6,9 +6,9 @@
 # `.github/workflows/addon-r5-hub.yml` publica la imagen nueva en GHCR y después se copia este
 # archivo al repo público — sin esa copia ninguna raspy ve la actualización.
 name: R5 Hub
-version: "0.2.0"
+version: "0.5.0"
 slug: r5_hub
-description: Mantiene la casa conectada con Revolution5 (latido cada 60 s) y reenvía los eventos de la casa, guardándolos durante un corte.
+description: Mantiene la casa conectada con Revolution5 (latido cada 60 s), reenvía los eventos de la casa guardándolos durante un corte, y deja que la app controle la casa por la WiFi cuando no hay internet.
 url: https://www.revolution5.app
 arch:
   - aarch64
@@ -23,10 +23,30 @@ boot: auto
 # No puede reiniciar, instalar ni borrar nada. Nunca `manager` ni `admin`.
 hassio_api: true
 hassio_role: default
-# FUN-77 · Sin `ports:` a propósito: el listener de eventos (puerto 8099, `src/servidor.mjs`) NO se
-# mapea al host. Solo lo alcanza HA Core por la red interna de HA OS, con el hostname del add-on
-# (lo imprime el log de arranque; es la URL del `rest_command.r5_evento` de la casa, ver
-# management/referencia/provisioning.md §2).
+# FUN-50 · El modo local: el add-on le habla a Home Assistant con el `SUPERVISOR_TOKEN` (decisión
+# de FacuN del 2026-10-19), el mismo patrón que Node-RED y AppDaemon. Da el mismo acceso que el
+# Worker ya tiene con el LLT de flota, con dos ventajas: lo rota el Supervisor y nunca sale de la
+# raspy — el LLT de la casa no viaja en el snapshot y el add-on no lo conoce. `hassio_role` sigue
+# en `default`: este flag no depende del rol y no habilita instalar ni reiniciar nada. Sin
+# `auth_api`.
+homeassistant_api: true
+# FUN-50 · UN puerto mapeado al host, el del proxy local: es por donde el teléfono, parado en la
+# WiFi de la casa, controla la casa cuando no hay internet. Sin un pase local válido no abre nada
+# (se verifica en el handshake del WebSocket, antes de tocar HA). La exposición en la LAN ya la
+# aceptó APP-13 §Modo local.
+#
+# FUN-77 · El listener de eventos (puerto 8099, `src/servidor.mjs`) sigue SIN mapear y eso no se
+# revierte: solo lo alcanza HA Core por la red interna de HA OS, con el hostname del add-on (lo
+# imprime el log de arranque; es la URL del `rest_command.r5_evento` de la casa, ver
+# sistema/operacion/provisioning.md §2).
+ports:
+  8124/tcp: 8124
+ports_description:
+  8124/tcp: Modo local de Revolution5 (la app controla la casa por la WiFi durante un corte de internet)
+# FUN-90 · `token` vacío ya no es un error: el add-on pide un código de vinculación, lo imprime en
+# su Registro y un superadmin lo reclama en el backoffice eligiendo la casa. El token que retira
+# queda en `/data/token-addon` (0600). La opción manda si está completa, que es el camino de pegarlo
+# a mano de provisioning.md §2.
 options:
   token: ""
   url_base: https://www.revolution5.app
