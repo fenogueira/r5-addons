@@ -6,7 +6,7 @@
 # `.github/workflows/addon-r5-hub.yml` publica la imagen nueva en GHCR y después se copia este
 # archivo al repo público — sin esa copia ninguna raspy ve la actualización.
 name: R5 Hub
-version: "0.5.0"
+version: "0.5.1"
 slug: r5_hub
 description: Mantiene la casa conectada con Revolution5 (latido cada 60 s), reenvía los eventos de la casa guardándolos durante un corte, y deja que la app controle la casa por la WiFi cuando no hay internet.
 url: https://www.revolution5.app
