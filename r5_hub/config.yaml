@@ -5,10 +5,13 @@
 # (el Supervisor lee de ahí qué imagen bajar). Al subir `version` acá, el workflow
 # `.github/workflows/addon-r5-hub.yml` publica la imagen nueva en GHCR y después se copia este
 # archivo al repo público — sin esa copia ninguna raspy ve la actualización.
+#
+# REV-2142 · Regla: cada bump de `version` refresca el digest de la base en `Dockerfile` (y la fecha
+# de su comentario). Ver sistema/operacion/provisioning.md.
 name: R5 Hub
-version: "0.5.1"
+version: "0.5.4"
 slug: r5_hub
-description: Mantiene la casa conectada con Revolution5 (latido cada 60 s), reenvía los eventos de la casa guardándolos durante un corte, y deja que la app controle la casa por la WiFi cuando no hay internet.
+description: Mantiene la casa conectada con Revolution5 (latido cada 3 minutos), reenvía los eventos de la casa guardándolos durante un corte, y deja que la app controle la casa por la WiFi cuando no hay internet.
 url: https://www.revolution5.app
 arch:
   - aarch64
@@ -18,6 +21,10 @@ image: ghcr.io/fenogueira/{arch}-addon-r5-hub
 init: false
 startup: services
 boot: auto
+# REV-2142 · El Supervisor reinicia el add-on si el listener de eventos (8099, `src/servidor.mjs`,
+# que main.mjs levanta siempre) deja de aceptar conexiones. Lo alcanza por la red interna: el 8099
+# sigue sin mapear (FUN-77). No detecta un latido colgado con el listener vivo.
+watchdog: tcp://[HOST]:[PORT:8099]
 # SUPERVISOR_TOKEN con el rol MÍNIMO: `default` solo permite los endpoints `/<algo>/info`
 # (versión de HA, add-ons con su estado y Vigilancia, arranque del host, lista de backups).
 # No puede reiniciar, instalar ni borrar nada. Nunca `manager` ni `admin`.
